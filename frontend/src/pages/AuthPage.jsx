@@ -101,8 +101,9 @@ export default function AuthPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignup && (
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#111827]">Full Name</label>
+                <label htmlFor="auth-full-name" className="mb-1 block text-xs font-semibold text-[#111827]">Full Name</label>
                 <input
+                  id="auth-full-name"
                   required
                   minLength={2}
                   value={fullName}
@@ -114,8 +115,9 @@ export default function AuthPage() {
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#111827]">Email Address</label>
+              <label htmlFor="auth-email" className="mb-1 block text-xs font-semibold text-[#111827]">Email Address</label>
               <input
+                id="auth-email"
                 required
                 type="email"
                 value={email}
@@ -126,9 +128,10 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#111827]">Password</label>
+              <label htmlFor="auth-password" className="mb-1 block text-xs font-semibold text-[#111827]">Password</label>
               <div className="relative">
                 <input
+                  id="auth-password"
                   required
                   minLength={4}
                   type={showPassword ? "text" : "password"}
@@ -140,9 +143,10 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3 top-2.5 text-[#64748B] hover:text-[#111827]"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
             </div>

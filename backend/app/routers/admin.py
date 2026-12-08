@@ -11,7 +11,17 @@ from app.security import get_current_user
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+_MODERATION_TRANSITIONS = {
+    "flag": ("moderation_status", "flagged"),
+    "restore": ("moderation_status", "active"),
+    "remove": ("moderation_status", "removed"),
+    "custody_receive": ("custody_status", "in_custody"),
+    "custody_release": ("custody_status", "released"),
+}
+
+
 def _require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Enforce administrator privileges for moderation and custody routes."""
     if current_user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -25,6 +35,7 @@ def get_admin_stats(
     admin: User = Depends(_require_admin),
     db: Session = Depends(get_db),
 ):
+    """Return aggregate item, custody, match, and user metrics for the admin console."""
     items = db.query(ItemReport).all()
     return {
         "total_items": len(items),
@@ -60,18 +71,11 @@ def moderate_item(
         raise HTTPException(status_code=404, detail="Item not found")
 
     action = payload.action.strip().lower()
-    if action == "flag":
-        item.moderation_status = "flagged"
-    elif action == "restore":
-        item.moderation_status = "active"
-    elif action == "remove":
-        item.moderation_status = "removed"
-    elif action == "custody_receive":
-        item.custody_status = "in_custody"
-    elif action == "custody_release":
-        item.custody_status = "released"
-    else:
+    transition = _MODERATION_TRANSITIONS.get(action)
+    if not transition:
         raise HTTPException(status_code=400, detail="Unsupported moderation action")
+    field_name, field_value = transition
+    setattr(item, field_name, field_value)
 
     audit = AdminAuditLog(
         admin_id=admin.id,

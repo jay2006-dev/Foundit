@@ -27,6 +27,7 @@ router = APIRouter(tags=["verification"])
 
 
 def _claim_to_out(claim: Claim, claimant_name: str | None = None) -> ClaimOut:
+    """Serialize an ORM Claim record into a ClaimOut response schema."""
     return ClaimOut(
         id=claim.id,
         target_item_id=claim.target_item_id,
@@ -41,6 +42,7 @@ def _claim_to_out(claim: Claim, claimant_name: str | None = None) -> ClaimOut:
 
 
 def _assert_match_access(match_id: int, current_user: User, db: Session) -> Match:
+    """Verify the requesting user participates in the match or holds admin privileges."""
     match = db.query(Match).filter(Match.id == match_id).first()
     if not match:
         raise HTTPException(status_code=404, detail="Match not found")

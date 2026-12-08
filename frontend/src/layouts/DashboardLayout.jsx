@@ -80,16 +80,23 @@ export default function DashboardLayout() {
           )}
         </Link>
         {isMobile ? (
-          <button onClick={() => setMobileOpen(false)} className="text-slate-400 hover:text-white">
-            <X className="h-5 w-5" />
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close navigation menu"
+            className="text-slate-400 hover:text-white"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         ) : (
           <button
+            type="button"
             onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             className="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white lg:block"
             title="Toggle sidebar"
           >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" /> : <PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
           </button>
         )}
       </div>
@@ -147,14 +154,16 @@ export default function DashboardLayout() {
               </div>
             )}
             <button
+              type="button"
               onClick={() => {
                 logout();
                 navigate("/");
               }}
+              aria-label="Sign out"
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
               title="Sign out"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         ) : (
@@ -180,11 +189,16 @@ export default function DashboardLayout() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div role="dialog" aria-modal="true" aria-label="Mobile navigation" className="fixed inset-0 z-50 flex lg:hidden">
           <div className="w-64 shadow-xl">
             <SidebarContent isMobile />
           </div>
-          <div className="flex-1 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
+          <button
+            type="button"
+            aria-label="Close navigation drawer"
+            className="flex-1 bg-slate-900/50"
+            onClick={() => setMobileOpen(false)}
+          />
         </div>
       )}
 
@@ -193,10 +207,12 @@ export default function DashboardLayout() {
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
               className="rounded-lg border border-[#E5E7EB] p-2 text-[#64748B] hover:bg-slate-50 lg:hidden"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
             <span className="text-xs font-medium text-[#64748B]">
               Autonomous Item Recovery Workspace
@@ -230,9 +246,10 @@ export default function DashboardLayout() {
 
             <Link
               to="/notifications"
+              aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
               className="relative rounded-lg border border-[#E5E7EB] p-2 text-[#64748B] hover:bg-slate-50 hover:text-[#111827]"
             >
-              <Bell className="h-4 w-4" />
+              <Bell className="h-4 w-4" aria-hidden="true" />
               {unreadCount > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white">
                   {unreadCount}

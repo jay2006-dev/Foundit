@@ -29,6 +29,7 @@ router = APIRouter(prefix="/recovery", tags=["recovery"])
 
 
 def _assert_match_participant(match: Match, user: User, db: Session):
+    """Ensure only match participants or admins can read or post recovery messages."""
     lost = db.query(ItemReport).filter(ItemReport.id == match.lost_item_id).first()
     found = db.query(ItemReport).filter(ItemReport.id == match.found_item_id).first()
     allowed = {lost.user_id if lost else None, found.user_id if found else None}

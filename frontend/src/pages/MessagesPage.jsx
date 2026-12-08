@@ -124,13 +124,14 @@ export default function MessagesPage() {
 
             <form onSubmit={sendMessage} className="flex gap-2 border-t border-[#E5E7EB] p-3">
               <input
+                aria-label="Message text"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="Coordinate pickup time and spot..."
                 className="flex-1 rounded-xl border border-[#E5E7EB] px-3.5 py-2 text-xs focus:border-[#635BFF] focus:outline-none"
               />
-              <button className="inline-flex items-center gap-1.5 rounded-xl bg-[#635BFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5249F5]">
-                <Send className="h-3.5 w-3.5" /> Send
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-[#635BFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5249F5]">
+                <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send
               </button>
             </form>
           </div>

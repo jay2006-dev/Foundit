@@ -33,6 +33,7 @@ export default function AISearchPage() {
 
         <form onSubmit={handleSearch} className="mt-4 flex flex-wrap gap-2">
           <select
+            aria-label="Search report type"
             value={reportType}
             onChange={(e) => setReportType(e.target.value)}
             className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#111827]"
@@ -41,6 +42,7 @@ export default function AISearchPage() {
             <option value="lost">Search Lost Reports</option>
           </select>
           <input
+            aria-label="Describe lost or found item"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Describe item, color, brand, and location..."
