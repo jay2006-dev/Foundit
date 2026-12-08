@@ -30,6 +30,20 @@ Open `http://localhost:5173`, click **Seed Demo**, and switch between **Owner**,
 c:\Foundit\backend\.venv\Scripts\pytest c:\Foundit\backend\tests -v
 ```
 
+## Deploying to Google Cloud Run (Recommended)
+
+A multi-stage [Dockerfile](Dockerfile) builds the React frontend and serves it together with FastAPI on one URL (zero CORS issues, persistent containers for 50–100+ users, no 250 MB serverless limit).
+
+1. Create a free PostgreSQL database ([Neon](https://neon.tech) / [Supabase](https://supabase.com)) or Cloud SQL instance.
+2. Deploy directly from `c:\Foundit` with Google Cloud CLI:
+   ```powershell
+   gcloud run deploy foundit `
+     --source . `
+     --region asia-south1 `
+     --allow-unauthenticated `
+     --set-env-vars "DATABASE_URL=postgresql://...,GEMINI_API_KEY=...,JWT_SECRET=..."
+   ```
+
 ## Deploying to Vercel (50–100+ Users)
 
 SQLite cannot persist across stateless Vercel serverless functions, so production uses **PostgreSQL** (e.g., free [Neon](https://neon.tech) or [Supabase](https://supabase.com) Postgres) while keeping uploaded photos in PostgreSQL (`StoredMedia` served via `/api/media/{id}`).

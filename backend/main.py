@@ -1,7 +1,9 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
@@ -62,3 +64,21 @@ def health():
         "service": "FoundIt Agentic Lost & Found",
         "serverless": bool(os.environ.get("VERCEL")),
     }
+
+
+# Serve built Vite SPA in single-container deployments (e.g. Google Cloud Run)
+_static_dir = os.environ.get("STATIC_FRONTEND_DIR")
+if _static_dir and Path(_static_dir).is_dir():
+    _static_path = Path(_static_dir)
+    _assets_dir = _static_path / "assets"
+    if _assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/") or full_path == "api":
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = (_static_path / full_path).resolve()
+        if full_path and candidate.is_file() and _static_path.resolve() in candidate.parents:
+            return FileResponse(str(candidate))
+        return FileResponse(str(_static_path / "index.html"))
