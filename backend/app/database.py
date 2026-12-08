@@ -8,14 +8,16 @@ from app.config import settings
 
 
 def _normalize_db_url(url: str) -> str:
-    url = (url or "").strip()
+    url = (url or "").strip().strip("'").strip('"')
+    if url.startswith("psql "):
+        url = url[5:].strip().strip("'").strip('"')
     if url.startswith("postgres://"):
         return url.replace("postgres://", "postgresql+psycopg://", 1)
     if url.startswith("postgresql+psycopg2://"):
         return url.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
     if url.startswith("postgresql://") and "+psycopg" not in url:
         return url.replace("postgresql://", "postgresql+psycopg://", 1)
-    if os.environ.get("VERCEL") and url.startswith("sqlite:///") and not url.startswith("sqlite:////tmp"):
+    if os.environ.get("VERCEL") and (not url or (url.startswith("sqlite:///") and not url.startswith("sqlite:////tmp"))):
         return "sqlite:////tmp/foundit.db"
     return url
 
@@ -27,7 +29,6 @@ engine_kwargs = {"future": True}
 if is_sqlite:
     engine_kwargs["connect_args"] = {"check_same_thread": False}
 elif os.environ.get("VERCEL"):
-    # Serverless best practice: avoid holding pooled connections across frozen lambdas
     engine_kwargs["poolclass"] = NullPool
     engine_kwargs["pool_pre_ping"] = True
 else:
@@ -35,7 +36,14 @@ else:
     engine_kwargs["pool_size"] = 5
     engine_kwargs["max_overflow"] = 10
 
-engine = create_engine(db_url, **engine_kwargs)
+_engine_init_error = None
+try:
+    engine = create_engine(db_url, **engine_kwargs)
+except Exception as exc:
+    _engine_init_error = f"{type(exc).__name__}: {exc}"
+    is_sqlite = True
+    engine = create_engine("sqlite:////tmp/foundit_fallback.db" if os.environ.get("VERCEL") else "sqlite:///./foundit.db", connect_args={"check_same_thread": False}, future=True)
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
 Base = declarative_base()
 
@@ -55,6 +63,8 @@ def ensure_bootstrapped():
     with _init_lock:
         if _db_bootstrapped:
             return
+        if _engine_init_error:
+            raise RuntimeError(f"Database engine failed to initialize: {_engine_init_error}")
         init_db()
         from app.seed import ensure_demo_users
         db = SessionLocal()
