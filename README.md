@@ -1,13 +1,3 @@
----
-title: FoundIt AI
-emoji: 🔍
-colorFrom: indigo
-colorTo: emerald
-sdk: docker
-app_port: 8080
-pinned: false
----
-
 # FoundIt AI — Agentic Multimodal Lost & Found Recovery Platform
 
 An autonomous Lost & Found platform combining the strongest technical architectures from **Zeteo**, **TRACE**, **iFoundit**, and **LostLink AI**:
@@ -40,21 +30,15 @@ Open `http://localhost:5173`, click **Seed Demo**, and switch between **Owner**,
 c:\Foundit\backend\.venv\Scripts\pytest c:\Foundit\backend\tests -v
 ```
 
-## Deploying to Hugging Face Spaces (Free, No Card Required)
+## Deploying to Render (Free, No Credit Card Required)
 
-This repository includes Hugging Face Spaces Docker frontmatter (`sdk: docker`, `app_port: 8080`) and a non-root UID `1000` [Dockerfile](Dockerfile).
+This repository includes a [render.yaml](render.yaml) Blueprint and [Dockerfile](Dockerfile) that serve both the React frontend and FastAPI backend from one URL.
 
 1. Create a free PostgreSQL database at [Neon](https://neon.tech) or [Supabase](https://supabase.com) and copy its `postgresql://...` URL.
-2. On [Hugging Face Spaces](https://huggingface.co/spaces), click **New Space** → **Docker** (Blank) → **CPU basic (Free)**.
-3. In your Space's **Settings → Variables and secrets**, add:
-   - Secret `DATABASE_URL` = your Neon/Supabase `postgresql://...` URL
-   - Secret `GEMINI_API_KEY` = your Gemini API key
-   - Secret `JWT_SECRET` = a random 32+ character string
-4. Push this repository to your Space (using a Hugging Face **Write** access token as the password):
-   ```powershell
-   git remote add hf https://huggingface.co/spaces/<YOUR_HF_USERNAME>/<YOUR_SPACE_NAME>
-   git push hf main
-   ```
+2. Sign up at [Render](https://render.com) (no credit card required) → **New + → Blueprint** (or **Web Service → Public Git Repository**).
+3. Connect/paste `https://github.com/jay2006-dev/Foundit` (`main`).
+4. Enter `DATABASE_URL` (your Neon/Supabase `postgresql://...` URL) and `GEMINI_API_KEY` (`JWT_SECRET` auto-generates via Blueprint).
+5. Deploy on the **Free** plan. *(Note: free Render services sleep after 15 minutes of inactivity and take ~30–50s to wake on the first request.)*
 
 ## Deploying to Google Cloud Run (Recommended)
 
