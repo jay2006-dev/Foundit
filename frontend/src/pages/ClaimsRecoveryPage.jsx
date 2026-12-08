@@ -8,6 +8,7 @@ export default function ClaimsRecoveryPage() {
   const [matches, setMatches] = useState([]);
   const [myItems, setMyItems] = useState([]);
   const [claimsByItem, setClaimsByItem] = useState({});
+  const [itemHandovers, setItemHandovers] = useState({});
   const [handovers, setHandovers] = useState({});
   const [otps, setOtps] = useState({});
   const [otpInputs, setOtpInputs] = useState({});
@@ -34,11 +35,19 @@ export default function ClaimsRecoveryPage() {
     setHandovers(hoMap);
 
     const claimMap = {};
+    const itemHoMap = {};
     for (const it of mine) {
       const { data } = await api.get(`/claims/item/${it.id}`);
-      if (Array.isArray(data) && data.length > 0) claimMap[it.id] = data;
+      if (Array.isArray(data) && data.length > 0) {
+        claimMap[it.id] = data;
+        if (data.some((c) => c.status === "approved")) {
+          const hoRes = await api.get(`/recovery/handover/item/${it.id}`);
+          if (hoRes.data) itemHoMap[it.id] = hoRes.data;
+        }
+      }
     }
     setClaimsByItem(claimMap);
+    setItemHandovers(itemHoMap);
   };
 
   useEffect(() => {
@@ -88,6 +97,21 @@ export default function ClaimsRecoveryPage() {
       await loadData();
     } catch (err) {
       showToast(err?.response?.data?.detail || "Invalid 6-digit OTP", "error");
+    }
+  };
+
+  const startDirectClaimHandover = async (claim, itemId) => {
+    try {
+      const location = spots[`claim-${claim.id}`] || "Security Desk - Main Gate";
+      const { data } = await api.post("/recovery/handover/start", {
+        claim_id: claim.id,
+        item_id: itemId,
+        handover_location: location,
+      });
+      setItemHandovers((p) => ({ ...p, [itemId]: data }));
+      showToast("Direct-claim handover scheduled & 6-digit OTP issued", "success");
+    } catch (err) {
+      showToast(err?.response?.data?.detail || "Failed to schedule handover", "error");
     }
   };
 
@@ -235,9 +259,48 @@ export default function ClaimsRecoveryPage() {
                           </button>
                         </>
                       )}
+                      {c.status === "approved" && !itemHandovers[it.id] && (
+                        <button
+                          onClick={() => startDirectClaimHandover(c, it.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#635BFF] px-3 py-1.5 font-semibold text-white"
+                        >
+                          <KeyRound className="h-3.5 w-3.5" /> Schedule Handover
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
+                {itemHandovers[it.id] && (
+                  <div className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3 text-xs space-y-2">
+                    <div>
+                      Direct Claim Handover ({itemHandovers[it.id].status}) at{" "}
+                      <strong>{itemHandovers[it.id].handover_location}</strong>
+                    </div>
+                    {itemHandovers[it.id].status === "completed" ? (
+                      <div className="break-all font-mono text-[10px] text-[#16A34A]">
+                        SHA-256 Receipt: {itemHandovers[it.id].audit_receipt_hash}
+                      </div>
+                    ) : (
+                      <form
+                        onSubmit={(e) => verifyOtp(e, itemHandovers[it.id].id, `item-${it.id}`)}
+                        className="flex gap-2"
+                      >
+                        <input
+                          maxLength={6}
+                          value={otpInputs[itemHandovers[it.id].id] || ""}
+                          onChange={(e) =>
+                            setOtpInputs({ ...otpInputs, [itemHandovers[it.id].id]: e.target.value })
+                          }
+                          placeholder="Enter 6-digit OTP from claimant"
+                          className="w-56 rounded-lg border border-[#E5E7EB] bg-white px-3 py-1.5 font-mono text-xs"
+                        />
+                        <button className="rounded-lg bg-[#16A34A] px-3 py-1.5 font-semibold text-white">
+                          Confirm Return
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
               </div>
             ))
         )}

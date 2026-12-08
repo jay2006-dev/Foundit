@@ -17,6 +17,11 @@ export default function DiscoverPage({ mineOnly = false }) {
   const [claiming, setClaiming] = useState(false);
 
   const fetchItems = async () => {
+    if (mineOnly && !user) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const params = {};
@@ -146,7 +151,12 @@ export default function DiscoverPage({ mineOnly = false }) {
       </div>
 
       {/* Items Display */}
-      {loading ? (
+      {mineOnly && !user ? (
+        <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-white p-12 text-center">
+          <p className="text-sm font-semibold text-[#111827]">Sign in to view your reports</p>
+          <p className="mt-1 text-xs text-[#64748B]">Select a demo role in the top bar or sign in to manage your items.</p>
+        </div>
+      ) : loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-64 animate-pulse rounded-xl border border-[#E5E7EB] bg-white" />

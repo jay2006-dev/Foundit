@@ -14,13 +14,14 @@ export default function VerifyPage() {
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const loadMatches = async () => {
+  const loadMatches = async (preserveId = null) => {
     if (!user) return;
     const { data } = await api.get("/matches", { params: { all_matches: true } });
     const list = Array.isArray(data) ? data : [];
     setMatches(list);
     const paramId = Number(searchParams.get("matchId"));
-    const target = (paramId && list.find((m) => m.id === paramId)) || list[0] || null;
+    const desiredId = preserveId || selectedMatch?.id || paramId;
+    const target = (desiredId && list.find((m) => m.id === desiredId)) || list[0] || null;
     setSelectedMatch(target);
   };
 
@@ -53,7 +54,7 @@ export default function VerifyPage() {
     try {
       const { data } = await api.post(`/verification/matches/${selectedMatch.id}/start`);
       setQuestions(data);
-      await loadMatches();
+      await loadMatches(selectedMatch.id);
     } catch (err) {
       showToast(err?.response?.data?.detail || "Could not generate challenge questions", "error");
     } finally {
@@ -72,7 +73,7 @@ export default function VerifyPage() {
       });
       setFeedback(data);
       await loadQuestions(selectedMatch.id);
-      await loadMatches();
+      await loadMatches(selectedMatch.id);
     } catch (err) {
       showToast(err?.response?.data?.detail || "Grading failed", "error");
     } finally {

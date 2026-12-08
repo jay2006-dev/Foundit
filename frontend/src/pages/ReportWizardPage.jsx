@@ -423,7 +423,17 @@ export default function ReportWizardPage() {
           {step < 4 ? (
             <button
               type="button"
-              onClick={() => setStep((s) => s + 1)}
+              onClick={() => {
+                if (step === 1 && (!title.trim() || !description.trim())) {
+                  showToast("Please enter an item name and description first", "error");
+                  return;
+                }
+                if (step === 3 && !location.trim()) {
+                  showToast("Please enter a location", "error");
+                  return;
+                }
+                setStep((s) => s + 1);
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#635BFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5249F5]"
             >
               Next <ArrowRight className="h-3.5 w-3.5" />
