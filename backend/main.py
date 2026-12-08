@@ -31,7 +31,9 @@ except Exception:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if _ensure_bootstrapped and not _startup_import_error:
+    # Do not block/crash ASGI startup on cold-start DB failures in serverless;
+    # ensure_bootstrapped() runs lazily on get_db() and /api/health.
+    if not os.environ.get("VERCEL") and _ensure_bootstrapped and not _startup_import_error:
         _ensure_bootstrapped()
     yield
 
