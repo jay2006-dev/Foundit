@@ -35,7 +35,7 @@ c:\Foundit\backend\.venv\Scripts\pytest c:\Foundit\backend\tests -v
 SQLite cannot persist across stateless Vercel serverless functions, so production uses **PostgreSQL** (e.g., free [Neon](https://neon.tech) or [Supabase](https://supabase.com) Postgres) while keeping uploaded photos in PostgreSQL (`StoredMedia` served via `/api/media/{id}`).
 
 1. Push this repo to `https://github.com/jay2006-dev/Foundit` (verify `.gitignore` keeps `backend/.env` and `*.db` untracked).
-2. Import the repository in **Vercel** (`vercel.json` + `api/index.py` are already configured).
+2. Import the repository in **Vercel** (`vercel.json` configures the `frontend` Vite service and `backend` FastAPI service automatically).
 3. Add these **Environment Variables** in Vercel Project Settings:
    - `DATABASE_URL` = your Neon/Supabase `postgresql://...` connection string
    - `GEMINI_API_KEY` = your Gemini API key

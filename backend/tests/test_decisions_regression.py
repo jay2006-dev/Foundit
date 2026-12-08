@@ -337,12 +337,15 @@ def test_matching_location_zones_and_time_decay_boundaries():
     assert abs(sum(res["weights_used"].values()) - 1.0) < 0.01
 
 
-def test_stateless_media_storage_and_vercel_entrypoint():
-    repo_root = BACKEND_DIR.parent
-    sys.path.insert(0, str(repo_root))
-    from api.index import app as vercel_app  # noqa: E402
+def test_stateless_media_storage_and_vercel_config():
+    import json
 
-    assert vercel_app is app
+    repo_root = BACKEND_DIR.parent
+    vercel_cfg = json.loads((repo_root / "vercel.json").read_text(encoding="utf-8"))
+    assert set(vercel_cfg["services"].keys()) == {"frontend", "backend"}
+    assert vercel_cfg["services"]["backend"]["entrypoint"] == "main:app"
+    assert vercel_cfg["rewrites"][0]["source"] == "/api/(.*)"
+    assert vercel_cfg["rewrites"][0]["destination"]["service"] == "backend"
 
     with TestClient(app) as client:
         seed = client.post("/api/demo/seed").json()
