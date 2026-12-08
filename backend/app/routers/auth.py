@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.models import User
 from app.schemas import AuthResponse, LoginRequest, SignupRequest, UserOut
@@ -48,6 +49,8 @@ def me(current_user: User = Depends(get_current_user)):
 
 @router.post("/demo-login/{role_key}", response_model=AuthResponse)
 def demo_login(role_key: str, db: Session = Depends(get_db)):
+    if not settings.enable_demo_mode:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo login is disabled")
     email_map = {
         "owner": "owner@foundit.local",
         "finder": "finder@foundit.local",

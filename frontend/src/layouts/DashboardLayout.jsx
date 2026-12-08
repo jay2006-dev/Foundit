@@ -13,6 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   User,
@@ -46,6 +47,7 @@ const NAV_GROUPS = [
     items: [
       { to: "/notifications", label: "Notifications", icon: Bell },
       { to: "/profile", label: "Profile", icon: User },
+      { to: "/admin", label: "Admin Console", icon: ShieldAlert, adminOnly: true },
     ],
   },
 ];
@@ -101,7 +103,9 @@ export default function DashboardLayout() {
               </div>
             )}
             <div className="space-y-0.5">
-              {group.items.map((item) => {
+              {group.items
+                .filter((item) => !item.adminOnly || user?.role === "admin")
+                .map((item) => {
                 const Icon = item.icon;
                 return (
                   <NavLink

@@ -42,10 +42,14 @@ class ItemPublicOut(BaseModel):
     brand: Optional[str] = None
     material: Optional[str] = None
     location: str
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     incident_at: Optional[datetime] = None
     image_path: Optional[str] = None
     completeness_score: float
     status: str
+    moderation_status: Optional[str] = "active"
+    custody_status: Optional[str] = "none"
     has_hidden_attribute: bool = False
     created_at: datetime
 
@@ -159,6 +163,21 @@ class HandoverOut(BaseModel):
 class ChatQueryIn(BaseModel):
     query: str = Field(..., min_length=2, max_length=500)
     report_type: str = "found"  # search found items by default
+
+
+class AdminModerateIn(BaseModel):
+    action: str = Field(..., min_length=2, max_length=40)  # flag | restore | remove | custody_receive | custody_release
+    reason: Optional[str] = None
+
+
+class AdminAuditLogOut(BaseModel):
+    id: int
+    admin_id: int
+    admin_name: Optional[str] = None
+    action: str
+    target_item_id: Optional[int] = None
+    reason: Optional[str] = None
+    created_at: datetime
 
 
 class AgentDecisionOut(BaseModel):

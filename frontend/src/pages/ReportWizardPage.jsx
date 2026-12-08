@@ -20,6 +20,8 @@ const initialForm = () => ({
   color: "",
   material: "",
   location: LOCATIONS[0],
+  latitude: null,
+  longitude: null,
   incidentAt: new Date().toISOString().slice(0, 16),
   hiddenAttribute: "",
   keyTerms: "",
@@ -97,6 +99,10 @@ export default function ReportWizardPage() {
       fd.append("title", form.title.trim());
       fd.append("description", form.description.trim());
       fd.append("location", form.location.trim());
+      if (form.latitude !== null && form.longitude !== null) {
+        fd.append("latitude", String(form.latitude));
+        fd.append("longitude", String(form.longitude));
+      }
       if (form.category) fd.append("category", form.category);
       if (form.color) fd.append("color", form.color);
       if (form.brand) fd.append("brand", form.brand);

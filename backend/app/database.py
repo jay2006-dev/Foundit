@@ -1,7 +1,7 @@
 import os
 import threading
 from datetime import datetime, timezone
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -57,9 +57,28 @@ _init_lock = threading.Lock()
 _db_bootstrapped = False
 
 
+def _ensure_additive_columns() -> None:
+    """Safely add new Phase-2 columns to existing SQLite/PostgreSQL tables without dropping data."""
+    inspector = inspect(engine)
+    if "item_reports" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("item_reports")}
+    additions = [
+        ("latitude", "DOUBLE PRECISION" if not is_sqlite else "FLOAT"),
+        ("longitude", "DOUBLE PRECISION" if not is_sqlite else "FLOAT"),
+        ("moderation_status", "VARCHAR(30) DEFAULT 'active'"),
+        ("custody_status", "VARCHAR(30) DEFAULT 'none'"),
+    ]
+    with engine.begin() as conn:
+        for col_name, col_type in additions:
+            if col_name not in existing:
+                conn.execute(text(f"ALTER TABLE item_reports ADD COLUMN {col_name} {col_type}"))
+
+
 def init_db():
     from app import models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    _ensure_additive_columns()
 
 
 def ensure_bootstrapped():

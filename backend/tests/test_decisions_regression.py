@@ -396,3 +396,53 @@ def test_match_privacy_isolation_and_otp_brute_force_rate_limit():
             assert r.status_code == 400
         locked = client.post(f"/api/recovery/handover/{ho['id']}/verify", headers=finder_h, json={"otp": "999999"})
         assert locked.status_code == 429
+
+
+def test_haversine_geo_matching_admin_moderation_and_demo_guard():
+    from app.config import settings
+
+    # 1. Haversine distance scoring even with different location strings
+    assert compute_location_similarity("Gate A", "Building B", 28.6139, 77.2090, 28.6142, 77.2092) == 1.0
+    assert compute_location_similarity("Gate A", "Far Campus", 28.6139, 77.2090, 28.8000, 77.4000) == 0.20
+
+    with TestClient(app) as client:
+        client.post("/api/demo/seed")
+        owner_h = {"Authorization": f"Bearer {client.post('/api/auth/demo-login/owner').json()['access_token']}"}
+        admin_h = {"Authorization": f"Bearer {client.post('/api/auth/demo-login/admin').json()['access_token']}"}
+
+        # Non-admin blocked from admin routes
+        assert client.get("/api/admin/stats", headers=owner_h).status_code == 403
+
+        stats = client.get("/api/admin/stats", headers=admin_h).json()
+        assert stats["total_items"] == 5
+
+        items = client.get("/api/items").json()
+        target_id = items[0]["id"]
+
+        # Custody receive + remove item -> hidden from public feed + logged in audit logs
+        assert client.post(
+            f"/api/admin/items/{target_id}/moderate",
+            headers=admin_h,
+            json={"action": "custody_receive", "reason": "Held at Main Gate"},
+        ).json()["custody_status"] == "in_custody"
+
+        assert client.post(
+            f"/api/admin/items/{target_id}/moderate",
+            headers=admin_h,
+            json={"action": "remove", "reason": "Duplicate"},
+        ).json()["moderation_status"] == "removed"
+
+        public_ids = {it["id"] for it in client.get("/api/items").json()}
+        assert target_id not in public_ids
+
+        logs = client.get("/api/admin/audit-logs", headers=admin_h).json()
+        assert len(logs) >= 2
+
+        # Demo mode guard
+        orig_demo = settings.enable_demo_mode
+        try:
+            settings.enable_demo_mode = False
+            assert client.post("/api/demo/seed").status_code == 403
+            assert client.post("/api/auth/demo-login/owner").status_code == 403
+        finally:
+            settings.enable_demo_mode = orig_demo

@@ -41,6 +41,8 @@ class ItemReport(Base):
     brand = Column(String(80), nullable=True)
     material = Column(String(80), nullable=True)
     location = Column(String(200), nullable=False)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     incident_at = Column(DateTime, nullable=True)
     image_path = Column(String(500), nullable=True)
 
@@ -55,6 +57,8 @@ class ItemReport(Base):
     completeness_score = Column(Float, default=0.0, nullable=False)
     ai_extracted_json = Column(JSON, nullable=True)
     status = Column(String(30), default="open", nullable=False, index=True)  # open | matched | claimed | returned
+    moderation_status = Column(String(30), default="active", nullable=True)  # active | flagged | removed
+    custody_status = Column(String(30), default="none", nullable=True)  # none | in_custody | released
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
     user = relationship("User", back_populates="items")
@@ -184,6 +188,19 @@ class StoredMedia(Base):
     content_type = Column(String(100), default="image/jpeg", nullable=False)
     data = Column(LargeBinary, nullable=False)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+
+
+class AdminAuditLog(Base):
+    __tablename__ = "admin_audit_logs"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    admin_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    action = Column(String(60), nullable=False)
+    target_item_id = Column(Integer, ForeignKey("item_reports.id"), nullable=True)
+    reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+
+    admin = relationship("User", foreign_keys=[admin_id])
 
 
 class AgentDecision(Base):

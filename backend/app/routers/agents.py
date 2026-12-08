@@ -1,7 +1,8 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.models import AgentDecision, Notification, User
 from app.schemas import AgentDecisionOut
@@ -76,5 +77,7 @@ def trigger_demo_seed(
     current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
+    if not settings.enable_demo_mode:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo seeding is disabled")
     summary = seed_demo_data(db)
     return summary

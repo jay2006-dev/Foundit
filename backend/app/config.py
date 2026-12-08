@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     upload_dir: str = str(BASE_DIR / "uploads")
     match_min_score: float = 0.52
     auto_verify_threshold: float = 0.80
+    enable_demo_mode: bool = True
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),

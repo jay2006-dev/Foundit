@@ -13,6 +13,7 @@ import MessagesPage from "./pages/MessagesPage";
 import AgentActivityPage from "./pages/AgentActivityPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import AISearchPage from "./pages/AISearchPage";
+import AdminPage from "./pages/AdminPage";
 import ProfilePage from "./pages/ProfilePage";
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/ai-activity" element={<AgentActivityPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

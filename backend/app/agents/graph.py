@@ -79,6 +79,8 @@ class RecoveryWorkflowOrchestrator:
             brand=analysis["brand"],
             material=analysis["material"],
             location=fields["location"],
+            latitude=fields.get("latitude"),
+            longitude=fields.get("longitude"),
             incident_at=fields.get("incident_at"),
             image_path=stored_url,
             hidden_attribute=fields.get("hidden_attribute"),
@@ -107,6 +109,7 @@ class RecoveryWorkflowOrchestrator:
             .filter(
                 ItemReport.report_type == opposite_type,
                 ItemReport.status.in_(["open", "matched"]),
+                (ItemReport.moderation_status.is_(None)) | (ItemReport.moderation_status != "removed"),
             )
             .all()
         )

@@ -46,10 +46,14 @@ def _to_public(item: ItemReport) -> ItemPublicOut:
         brand=item.brand,
         material=item.material,
         location=item.location,
+        latitude=item.latitude,
+        longitude=item.longitude,
         incident_at=item.incident_at,
         image_path=img_url,
         completeness_score=item.completeness_score,
         status=item.status,
+        moderation_status=item.moderation_status or "active",
+        custody_status=item.custody_status or "none",
         has_hidden_attribute=bool(item.hidden_attribute and item.hidden_attribute.strip()),
         created_at=item.created_at,
     )
@@ -91,6 +95,8 @@ async def create_item_report(
     title: str = Form(...),
     description: str = Form(...),
     location: str = Form(...),
+    latitude: Optional[float] = Form(None),
+    longitude: Optional[float] = Form(None),
     category: Optional[str] = Form(None),
     color: Optional[str] = Form(None),
     brand: Optional[str] = Form(None),
@@ -142,6 +148,8 @@ async def create_item_report(
         "brand": brand.strip() if brand else None,
         "material": material.strip() if material else None,
         "location": location.strip(),
+        "latitude": latitude,
+        "longitude": longitude,
         "incident_at": parsed_incident,
         "hidden_attribute": hidden_attribute.strip() if (hidden_attribute and rtype == "found") else None,
         "key_terms": key_terms.strip() if (key_terms and rtype == "found") else None,
@@ -175,7 +183,9 @@ def list_items(
     current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    q = db.query(ItemReport)
+    q = db.query(ItemReport).filter(
+        (ItemReport.moderation_status.is_(None)) | (ItemReport.moderation_status != "removed")
+    )
     if report_type in ("lost", "found"):
         q = q.filter(ItemReport.report_type == report_type)
     if category:

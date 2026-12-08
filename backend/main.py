@@ -21,7 +21,7 @@ _ensure_bootstrapped = None
 try:
     from app.config import settings  # noqa: E402
     from app.database import ensure_bootstrapped, is_sqlite  # noqa: E402
-    from app.routers import agents, auth, chat, items, matches, recovery, verification  # noqa: E402
+    from app.routers import admin, agents, auth, chat, items, matches, recovery, verification  # noqa: E402
 
     _ensure_bootstrapped = ensure_bootstrapped
     _is_sqlite = is_sqlite
@@ -57,6 +57,7 @@ if not _startup_import_error:
         app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads")
 
     app.include_router(auth.router, prefix="/api")
+    app.include_router(admin.router, prefix="/api")
     app.include_router(items.router, prefix="/api")
     app.include_router(matches.router, prefix="/api")
     app.include_router(verification.router, prefix="/api")

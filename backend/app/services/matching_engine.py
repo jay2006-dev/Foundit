@@ -62,7 +62,35 @@ def compute_keyword_match_score(desc_a: str, desc_b: str) -> float:
     return round(len(overlap) / max(len(words_a), len(words_b)), 4)
 
 
-def compute_location_similarity(loc1: Optional[str], loc2: Optional[str]) -> Optional[float]:
+def _haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    earth_r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlam = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlam / 2) ** 2
+    return 2.0 * earth_r * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+
+
+def compute_location_similarity(
+    loc1: Optional[str],
+    loc2: Optional[str],
+    lat1: Optional[float] = None,
+    lon1: Optional[float] = None,
+    lat2: Optional[float] = None,
+    lon2: Optional[float] = None,
+) -> Optional[float]:
+    if None not in (lat1, lon1, lat2, lon2):
+        dist = _haversine_meters(float(lat1), float(lon1), float(lat2), float(lon2))
+        if dist <= 150:
+            return 1.0
+        if dist <= 500:
+            return 0.90
+        if dist <= 2000:
+            return 0.75
+        if dist <= 10000:
+            return 0.50
+        return 0.20
+
     l1 = (loc1 or "").strip().lower()
     l2 = (loc2 or "").strip().lower()
     if not l1 or not l2:
@@ -159,7 +187,14 @@ def compute_match(lost: dict, found: dict) -> Dict[str, Any]:
     visual_score = cosine_similarity(lost.get("image_embedding"), found.get("image_embedding"))
 
     # 3. Location, time, and structured attributes
-    location_score = compute_location_similarity(lost.get("location"), found.get("location"))
+    location_score = compute_location_similarity(
+        lost.get("location"),
+        found.get("location"),
+        lat1=lost.get("latitude"),
+        lon1=lost.get("longitude"),
+        lat2=found.get("latitude"),
+        lon2=found.get("longitude"),
+    )
     time_score = compute_time_similarity(lost.get("incident_at"), found.get("incident_at"))
     attribute_score = compute_attribute_similarity(lost, found)
     keyword_score = compute_keyword_match_score(
