@@ -1,27 +1,25 @@
 import os
+import sys
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
-from app.config import settings
-from app.database import SessionLocal, init_db
-from app.routers import agents, auth, chat, items, matches, recovery, verification
-from app.seed import ensure_demo_users
+# Ensure backend directory is on sys.path regardless of serverless CWD
+_BACKEND_DIR = str(Path(__file__).resolve().parent)
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
 
+from fastapi import FastAPI  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-def _bootstrap():
-    init_db()
-    db = SessionLocal()
-    try:
-        ensure_demo_users(db)
-    finally:
-        db.close()
+from app.config import settings  # noqa: E402
+from app.database import ensure_bootstrapped, is_sqlite  # noqa: E402
+from app.routers import agents, auth, chat, items, matches, recovery, verification  # noqa: E402
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    _bootstrap()
+    ensure_bootstrapped()
     yield
 
 
@@ -30,10 +28,6 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
-
-# Also ensure tables exist on serverless cold starts where lifespan may be bypassed
-if os.environ.get("VERCEL"):
-    _bootstrap()
 
 app.add_middleware(
     CORSMiddleware,
@@ -57,8 +51,19 @@ app.include_router(agents.router, prefix="/api")
 
 @app.get("/api/health")
 def health():
+    db_status = "ok"
+    db_error = None
+    try:
+        ensure_bootstrapped()
+    except Exception as exc:
+        db_status = "error"
+        db_error = f"{type(exc).__name__}: {str(exc)[:180]}"
+
     return {
-        "status": "ok",
+        "status": "ok" if db_status == "ok" else "degraded",
         "service": "FoundIt Agentic Lost & Found",
         "serverless": bool(os.environ.get("VERCEL")),
+        "database_driver": "sqlite" if is_sqlite else "postgresql",
+        "db_status": db_status,
+        "db_error": db_error,
     }
