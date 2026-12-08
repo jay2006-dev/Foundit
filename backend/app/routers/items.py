@@ -11,7 +11,7 @@ from app.agents import RecoveryWorkflowOrchestrator
 from app.database import get_db
 from app.models import ItemReport, StoredMedia, User
 from app.schemas import ItemPublicOut
-from app.security import get_current_user, get_optional_user
+from app.security import get_current_user, get_optional_user, utc_now
 from app.services.llm_client import analyze_image_bytes
 
 router = APIRouter(tags=["items"])
@@ -129,9 +129,9 @@ async def create_item_report(
         try:
             parsed_incident = datetime.fromisoformat(incident_at.replace("Z", "+00:00")).replace(tzinfo=None)
         except Exception:
-            parsed_incident = datetime.utcnow()
+            parsed_incident = utc_now()
     else:
-        parsed_incident = datetime.utcnow()
+        parsed_incident = utc_now()
 
     fields = {
         "report_type": rtype,

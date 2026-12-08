@@ -1,5 +1,8 @@
 import hashlib
 import secrets
+import threading
+import time
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -10,7 +13,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import get_db
+from app.database import get_db, utc_now
 from app.models import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -79,6 +82,36 @@ def get_optional_user(
     if not payload or "sub" not in payload:
         return None
     return db.query(User).filter(User.id == int(payload["sub"])).first()
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe in-memory sliding-window rate limiter for auth, OTP, and verification."""
+
+    def __init__(self) -> None:
+        self._hits: dict[str, list[float]] = defaultdict(list)
+        self._lock = threading.Lock()
+
+    def check(self, bucket: str, key: str, max_attempts: int, window_seconds: int) -> None:
+        now = time.monotonic()
+        cutoff = now - window_seconds
+        full_key = f"{bucket}:{key}"
+        with self._lock:
+            recent = [t for t in self._hits[full_key] if t > cutoff]
+            if len(recent) >= max_attempts:
+                self._hits[full_key] = recent
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Too many attempts. Please wait before trying again.",
+                )
+            recent.append(now)
+            self._hits[full_key] = recent
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+
+rate_limiter = SlidingWindowRateLimiter()
 
 
 def generate_otp_and_hash() -> tuple[str, str]:

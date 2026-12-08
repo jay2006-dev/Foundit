@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,6 +20,8 @@ from app.security import (
     generate_audit_receipt,
     generate_otp_and_hash,
     get_current_user,
+    rate_limiter,
+    utc_now,
     verify_otp_hash,
 )
 
@@ -166,10 +168,10 @@ def start_handover(
         holder_id=holder_id,
         claimant_id=claimant_id,
         handover_location=payload.handover_location.strip(),
-        scheduled_at=payload.scheduled_at or (datetime.utcnow() + timedelta(hours=2)),
+        scheduled_at=payload.scheduled_at or (utc_now() + timedelta(hours=2)),
         otp_hash=otp_hash,
         otp_code_for_claimant=otp_code,
-        otp_expires_at=datetime.utcnow() + timedelta(hours=48),
+        otp_expires_at=utc_now() + timedelta(hours=48),
         status="scheduled",
     )
     db.add(handover)
@@ -261,12 +263,13 @@ def verify_handover_otp(
         raise HTTPException(status_code=403, detail="Only the physical holder/finder can verify the handover OTP")
     if h.status == "completed":
         return HandoverOut.model_validate(h, from_attributes=True)
-    if datetime.utcnow() > h.otp_expires_at:
+    rate_limiter.check("verify_otp", f"{current_user.id}:{handover_id}", max_attempts=5, window_seconds=900)
+    if utc_now() > h.otp_expires_at:
         raise HTTPException(status_code=400, detail="Handover OTP has expired")
     if not verify_otp_hash(payload.otp, h.otp_hash):
         raise HTTPException(status_code=400, detail="Invalid 6-digit OTP code")
 
-    now = datetime.utcnow()
+    now = utc_now()
     h.status = "completed"
     h.completed_at = now
     h.audit_receipt_hash = generate_audit_receipt(

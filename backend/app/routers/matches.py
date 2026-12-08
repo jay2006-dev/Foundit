@@ -41,7 +41,7 @@ def list_matches(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    if all_matches or current_user.role == "admin":
+    if all_matches and current_user.role == "admin":
         matches = db.query(Match).order_by(Match.confidence_score.desc(), Match.created_at.desc()).limit(50).all()
         return [_to_match_out(m) for m in matches]
 
@@ -75,4 +75,10 @@ def get_match(
     m = db.query(Match).filter(Match.id == match_id).first()
     if not m:
         raise HTTPException(status_code=404, detail="Match not found")
+    participant_ids = {
+        m.lost_item.user_id if m.lost_item else None,
+        m.found_item.user_id if m.found_item else None,
+    }
+    if current_user.role != "admin" and current_user.id not in participant_ids:
+        raise HTTPException(status_code=403, detail="Not authorized to view this match")
     return _to_match_out(m)

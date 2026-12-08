@@ -19,7 +19,7 @@ export default function OverviewPage() {
         const [itemsRes, agentsRes, matchesRes] = await Promise.all([
           api.get("/items"),
           api.get("/agents/activity", { params: { limit: 6 } }),
-          user ? api.get("/matches", { params: { all_matches: true } }) : Promise.resolve({ data: [] }),
+          user ? api.get("/matches", { params: user.role === "admin" ? { all_matches: true } : {} }) : Promise.resolve({ data: [] }),
         ]);
         if (!mounted) return;
         setItems(Array.isArray(itemsRes.data) ? itemsRes.data : []);

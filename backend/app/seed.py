@@ -1,11 +1,11 @@
 import io
-from datetime import datetime, timedelta
+from datetime import timedelta
 from PIL import Image, ImageDraw
 from sqlalchemy.orm import Session
 
 from app.agents import RecoveryWorkflowOrchestrator
 from app.models import ItemReport, User
-from app.security import hash_password
+from app.security import hash_password, utc_now
 
 
 def _create_sample_image_bytes(bg_color: tuple, shape_color: tuple, accent_color: tuple, shape: str = "bag") -> bytes:
@@ -57,7 +57,7 @@ def seed_demo_data(db: Session) -> dict:
 
     owner = users["owner@foundit.local"]
     finder = users["finder@foundit.local"]
-    now = datetime.utcnow()
+    now = utc_now()
 
     bag_found_bytes = _create_sample_image_bytes((235, 240, 248), (24, 42, 86), (56, 98, 175), "bag")
     bag_lost_bytes = _create_sample_image_bytes((232, 237, 245), (28, 45, 82), (62, 102, 170), "bag")

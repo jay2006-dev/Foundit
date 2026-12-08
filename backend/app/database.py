@@ -1,5 +1,6 @@
 import os
 import threading
+from datetime import datetime, timezone
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool
@@ -46,6 +47,11 @@ except Exception as exc:
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
 Base = declarative_base()
+
+
+def utc_now() -> datetime:
+    """Return timezone-stripped UTC datetime compatible with existing naive SQL columns."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 _init_lock = threading.Lock()
 _db_bootstrapped = False

@@ -21,9 +21,35 @@ from app.schemas import (
     VerificationAnswerOut,
     VerificationQuestionOut,
 )
-from app.security import get_current_user
+from app.security import get_current_user, rate_limiter
 
 router = APIRouter(tags=["verification"])
+
+
+def _claim_to_out(claim: Claim, claimant_name: str | None = None) -> ClaimOut:
+    return ClaimOut(
+        id=claim.id,
+        target_item_id=claim.target_item_id,
+        claimant_id=claim.claimant_id,
+        claimant_name=claimant_name if claimant_name is not None else (claim.claimant.full_name if claim.claimant else None),
+        claimant_item_id=claim.claimant_item_id,
+        message=claim.message,
+        proof_image_path=claim.proof_image_path,
+        status=claim.status,
+        created_at=claim.created_at,
+    )
+
+
+def _assert_match_access(match_id: int, current_user: User, db: Session) -> Match:
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match:
+        raise HTTPException(status_code=404, detail="Match not found")
+    lost_item = db.query(ItemReport).filter(ItemReport.id == match.lost_item_id).first()
+    found_item = db.query(ItemReport).filter(ItemReport.id == match.found_item_id).first()
+    participant_ids = {lost_item.user_id if lost_item else None, found_item.user_id if found_item else None}
+    if current_user.role != "admin" and current_user.id not in participant_ids:
+        raise HTTPException(status_code=403, detail="Not a participant in this match")
+    return match
 
 
 @router.post("/verification/matches/{match_id}/start", response_model=List[VerificationQuestionOut])
@@ -32,9 +58,8 @@ def start_match_verification(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    match = db.query(Match).filter(Match.id == match_id).first()
-    if not match:
-        raise HTTPException(status_code=404, detail="Match not found")
+    match = _assert_match_access(match_id, current_user, db)
+    rate_limiter.check("verify_answer", f"{current_user.id}:{match_id}", max_attempts=10, window_seconds=300)
 
     lost_item = db.query(ItemReport).filter(ItemReport.id == match.lost_item_id).first()
     found_item = db.query(ItemReport).filter(ItemReport.id == match.found_item_id).first()
@@ -61,6 +86,7 @@ def get_match_questions(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _assert_match_access(match_id, current_user, db)
     questions = (
         db.query(VerificationQuestion)
         .filter(VerificationQuestion.match_id == match_id)
@@ -93,9 +119,8 @@ def answer_verification_question(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    match = db.query(Match).filter(Match.id == match_id).first()
-    if not match:
-        raise HTTPException(status_code=404, detail="Match not found")
+    match = _assert_match_access(match_id, current_user, db)
+    rate_limiter.check("verify_answer", f"{current_user.id}:{match_id}", max_attempts=10, window_seconds=300)
 
     question = (
         db.query(VerificationQuestion)
@@ -207,17 +232,7 @@ def create_direct_claim(
     db.commit()
     db.refresh(claim)
 
-    return ClaimOut(
-        id=claim.id,
-        target_item_id=claim.target_item_id,
-        claimant_id=claim.claimant_id,
-        claimant_name=current_user.full_name,
-        claimant_item_id=claim.claimant_item_id,
-        message=claim.message,
-        proof_image_path=claim.proof_image_path,
-        status=claim.status,
-        created_at=claim.created_at,
-    )
+    return _claim_to_out(claim, claimant_name=current_user.full_name)
 
 
 @router.get("/claims/item/{item_id}", response_model=List[ClaimOut])
@@ -235,20 +250,7 @@ def list_item_claims(
         q = q.filter(Claim.claimant_id == current_user.id)
 
     claims = q.order_by(Claim.created_at.desc()).all()
-    return [
-        ClaimOut(
-            id=c.id,
-            target_item_id=c.target_item_id,
-            claimant_id=c.claimant_id,
-            claimant_name=c.claimant.full_name if c.claimant else None,
-            claimant_item_id=c.claimant_item_id,
-            message=c.message,
-            proof_image_path=c.proof_image_path,
-            status=c.status,
-            created_at=c.created_at,
-        )
-        for c in claims
-    ]
+    return [_claim_to_out(c) for c in claims]
 
 
 @router.post("/claims/{claim_id}/approve", response_model=ClaimOut)
@@ -293,18 +295,7 @@ def approve_claim(
     )
     db.commit()
     db.refresh(claim)
-
-    return ClaimOut(
-        id=claim.id,
-        target_item_id=claim.target_item_id,
-        claimant_id=claim.claimant_id,
-        claimant_name=claim.claimant.full_name if claim.claimant else None,
-        claimant_item_id=claim.claimant_item_id,
-        message=claim.message,
-        proof_image_path=claim.proof_image_path,
-        status=claim.status,
-        created_at=claim.created_at,
-    )
+    return _claim_to_out(claim)
 
 
 @router.post("/claims/{claim_id}/reject", response_model=ClaimOut)
@@ -333,15 +324,4 @@ def reject_claim(
     )
     db.commit()
     db.refresh(claim)
-
-    return ClaimOut(
-        id=claim.id,
-        target_item_id=claim.target_item_id,
-        claimant_id=claim.claimant_id,
-        claimant_name=claim.claimant.full_name if claim.claimant else None,
-        claimant_item_id=claim.claimant_item_id,
-        message=claim.message,
-        proof_image_path=claim.proof_image_path,
-        status=claim.status,
-        created_at=claim.created_at,
-    )
+    return _claim_to_out(claim)

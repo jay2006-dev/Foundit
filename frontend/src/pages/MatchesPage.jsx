@@ -41,7 +41,7 @@ export default function MatchesPage() {
     }
     setLoading(true);
     api
-      .get("/matches", { params: { all_matches: true } })
+      .get("/matches", { params: user.role === "admin" ? { all_matches: true } : {} })
       .then(({ data }) => setMatches(Array.isArray(data) ? data : []))
       .catch((err) => showToast(err?.response?.data?.detail || "Failed to load matches", "error"))
       .finally(() => setLoading(false));

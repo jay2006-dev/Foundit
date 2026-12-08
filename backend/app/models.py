@@ -1,4 +1,3 @@
-from datetime import datetime
 from sqlalchemy import (
     Boolean,
     Column,
@@ -13,7 +12,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from app.database import Base, utc_now
 
 
 class User(Base):
@@ -24,7 +23,7 @@ class User(Base):
     email = Column(String(255), unique=True, index=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
     role = Column(String(30), default="user", nullable=False)  # user | admin
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     items = relationship("ItemReport", back_populates="user")
 
@@ -56,7 +55,7 @@ class ItemReport(Base):
     completeness_score = Column(Float, default=0.0, nullable=False)
     ai_extracted_json = Column(JSON, nullable=True)
     status = Column(String(30), default="open", nullable=False, index=True)  # open | matched | claimed | returned
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     user = relationship("User", back_populates="items")
 
@@ -82,7 +81,7 @@ class Match(Base):
 
     tier = Column(String(30), default="candidate", nullable=False)  # candidate | auto_verify
     status = Column(String(30), default="pending", nullable=False)  # pending | verifying | verified | rejected | returned
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     lost_item = relationship("ItemReport", foreign_keys=[lost_item_id])
     found_item = relationship("ItemReport", foreign_keys=[found_item_id])
@@ -98,7 +97,7 @@ class Claim(Base):
     message = Column(Text, nullable=False)
     proof_image_path = Column(String(500), nullable=True)
     status = Column(String(30), default="pending", nullable=False)  # pending | verifying | approved | rejected
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     target_item = relationship("ItemReport", foreign_keys=[target_item_id])
     claimant = relationship("User", foreign_keys=[claimant_id])
@@ -113,7 +112,7 @@ class VerificationQuestion(Base):
     question = Column(Text, nullable=False)
     ground_truth = Column(Text, nullable=False)
     key_terms = Column(String(300), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
 class VerificationAttempt(Base):
@@ -127,7 +126,7 @@ class VerificationAttempt(Base):
     ai_confidence = Column(Float, nullable=False)
     matched_terms = Column(JSON, nullable=True)
     explanation = Column(Text, nullable=True)
-    attempted_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    attempted_at = Column(DateTime, default=utc_now, nullable=False)
 
 
 class Message(Base):
@@ -137,7 +136,7 @@ class Message(Base):
     match_id = Column(Integer, ForeignKey("matches.id"), nullable=False, index=True)
     sender_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
     sender = relationship("User", foreign_keys=[sender_id])
 
@@ -159,7 +158,7 @@ class Handover(Base):
     status = Column(String(30), default="scheduled", nullable=False)  # scheduled | completed | cancelled
     audit_receipt_hash = Column(String(128), nullable=True)
     completed_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
 class Notification(Base):
@@ -174,7 +173,7 @@ class Notification(Base):
     match_id = Column(Integer, ForeignKey("matches.id"), nullable=True)
     item_id = Column(Integer, ForeignKey("item_reports.id"), nullable=True)
     is_read = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
 class StoredMedia(Base):
@@ -184,7 +183,7 @@ class StoredMedia(Base):
     filename = Column(String(255), nullable=False)
     content_type = Column(String(100), default="image/jpeg", nullable=False)
     data = Column(LargeBinary, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
 class AgentDecision(Base):
@@ -199,4 +198,4 @@ class AgentDecision(Base):
     reasoning = Column(Text, nullable=False)
     confidence = Column(Float, nullable=True)
     extra = Column(JSON, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=utc_now, nullable=False)

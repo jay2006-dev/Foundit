@@ -17,7 +17,7 @@ export default function ClaimsRecoveryPage() {
   const loadData = async () => {
     if (!user) return;
     const [mRes, itemsRes] = await Promise.all([
-      api.get("/matches", { params: { all_matches: true } }),
+      api.get("/matches", { params: user.role === "admin" ? { all_matches: true } : {} }),
       api.get("/items", { params: { mine: true } }),
     ]);
     const matchList = Array.isArray(mRes.data) ? mRes.data : [];

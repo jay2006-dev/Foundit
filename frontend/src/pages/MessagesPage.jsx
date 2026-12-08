@@ -12,7 +12,7 @@ export default function MessagesPage() {
 
   useEffect(() => {
     if (!user) return;
-    api.get("/matches", { params: { all_matches: true } }).then(({ data }) => {
+    api.get("/matches", { params: user.role === "admin" ? { all_matches: true } : {} }).then(({ data }) => {
       const unlocked = (Array.isArray(data) ? data : []).filter(
         (m) => m.status === "verified" || m.status === "returned"
       );

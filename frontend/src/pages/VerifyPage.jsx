@@ -16,7 +16,7 @@ export default function VerifyPage() {
 
   const loadMatches = async (preserveId = null) => {
     if (!user) return;
-    const { data } = await api.get("/matches", { params: { all_matches: true } });
+    const { data } = await api.get("/matches", { params: user.role === "admin" ? { all_matches: true } : {} });
     const list = Array.isArray(data) ? data : [];
     setMatches(list);
     const paramId = Number(searchParams.get("matchId"));

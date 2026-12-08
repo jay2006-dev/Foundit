@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.agents.verification_agent import VerificationAgent  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.models import Handover, ItemReport, Match  # noqa: E402
+from app.security import rate_limiter  # noqa: E402
 from app.services.matching_engine import (  # noqa: E402
     compute_location_similarity,
     compute_match,
@@ -22,6 +23,7 @@ from main import app  # noqa: E402
 
 
 def setup_function():
+    rate_limiter.reset()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
 
@@ -358,3 +360,39 @@ def test_stateless_media_storage_and_vercel_config():
         media_res = client.get(with_img["image_path"])
         assert media_res.status_code == 200
         assert media_res.headers["content-type"].startswith("image/")
+
+
+def test_match_privacy_isolation_and_otp_brute_force_rate_limit():
+    with TestClient(app) as client:
+        client.post("/api/demo/seed")
+        outsider_h, _ = _create_user_and_headers(client, "Outsider", "outsider@test.local")
+        owner_h = {"Authorization": f"Bearer {client.post('/api/auth/demo-login/owner').json()['access_token']}"}
+        finder_h = {"Authorization": f"Bearer {client.post('/api/auth/demo-login/finder').json()['access_token']}"}
+        admin_h = {"Authorization": f"Bearer {client.post('/api/auth/demo-login/admin').json()['access_token']}"}
+
+        # Non-admin requesting all_matches=true only sees their own matches (0 for outsider)
+        assert client.get("/api/matches", params={"all_matches": True}, headers=outsider_h).json() == []
+        admin_matches = client.get("/api/matches", params={"all_matches": True}, headers=admin_h).json()
+        assert len(admin_matches) >= 1
+        target_match_id = admin_matches[0]["id"]
+
+        # Outsider cannot read match details or verification questions
+        assert client.get(f"/api/matches/{target_match_id}", headers=outsider_h).status_code == 403
+        assert client.get(f"/api/verification/matches/{target_match_id}", headers=outsider_h).status_code == 403
+
+        # Trigger OTP brute-force lockout after 5 attempts
+        items = client.get("/api/items").json()
+        wallet = next(i for i in items if "Wallet" in i["title"])
+        claim = client.post("/api/claims", headers=outsider_h, json={"target_item_id": wallet["id"], "message": "Mine"}).json()
+        client.post(f"/api/claims/{claim['id']}/approve", headers=finder_h)
+        ho = client.post(
+            "/api/recovery/handover/start",
+            headers=finder_h,
+            json={"claim_id": claim["id"], "item_id": wallet["id"], "handover_location": "Main Gate"},
+        ).json()
+
+        for _ in range(5):
+            r = client.post(f"/api/recovery/handover/{ho['id']}/verify", headers=finder_h, json={"otp": "999999"})
+            assert r.status_code == 400
+        locked = client.post(f"/api/recovery/handover/{ho['id']}/verify", headers=finder_h, json={"otp": "999999"})
+        assert locked.status_code == 429

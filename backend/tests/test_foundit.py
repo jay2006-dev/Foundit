@@ -11,12 +11,14 @@ os.environ["GEMINI_API_KEY"] = ""  # Test deterministic offline guarantees
 
 from fastapi.testclient import TestClient  # noqa: E402
 from app.database import Base, engine  # noqa: E402
+from app.security import rate_limiter  # noqa: E402
 from app.services.matching_engine import compute_match  # noqa: E402
 from app.services.verification import generate_zero_leakage_questions, grade_verification_answer  # noqa: E402
 from main import app  # noqa: E402
 
 
 def setup_module():
+    rate_limiter.reset()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
 

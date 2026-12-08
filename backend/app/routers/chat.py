@@ -1,4 +1,3 @@
-from datetime import datetime
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -6,7 +5,7 @@ from app.database import get_db
 from app.models import ItemReport, User
 from app.routers.items import _to_public
 from app.schemas import ChatQueryIn
-from app.security import get_optional_user
+from app.security import get_optional_user, utc_now
 from app.services.embeddings import embed_text
 from app.services.llm_client import generate_json, generate_text
 from app.services.matching_engine import compute_match
@@ -55,7 +54,7 @@ def chat_search(
         "color": parsed.get("color"),
         "brand": parsed.get("brand"),
         "location": parsed.get("location") or query_text,
-        "incident_at": datetime.utcnow(),
+        "incident_at": utc_now(),
         "text_embedding": query_embedding,
         "image_embedding": None,
     }
