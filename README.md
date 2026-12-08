@@ -1,3 +1,13 @@
+---
+title: FoundIt AI
+emoji: 🔍
+colorFrom: indigo
+colorTo: emerald
+sdk: docker
+app_port: 8080
+pinned: false
+---
+
 # FoundIt AI — Agentic Multimodal Lost & Found Recovery Platform
 
 An autonomous Lost & Found platform combining the strongest technical architectures from **Zeteo**, **TRACE**, **iFoundit**, and **LostLink AI**:
@@ -29,6 +39,22 @@ Open `http://localhost:5173`, click **Seed Demo**, and switch between **Owner**,
 ```powershell
 c:\Foundit\backend\.venv\Scripts\pytest c:\Foundit\backend\tests -v
 ```
+
+## Deploying to Hugging Face Spaces (Free, No Card Required)
+
+This repository includes Hugging Face Spaces Docker frontmatter (`sdk: docker`, `app_port: 8080`) and a non-root UID `1000` [Dockerfile](Dockerfile).
+
+1. Create a free PostgreSQL database at [Neon](https://neon.tech) or [Supabase](https://supabase.com) and copy its `postgresql://...` URL.
+2. On [Hugging Face Spaces](https://huggingface.co/spaces), click **New Space** → **Docker** (Blank) → **CPU basic (Free)**.
+3. In your Space's **Settings → Variables and secrets**, add:
+   - Secret `DATABASE_URL` = your Neon/Supabase `postgresql://...` URL
+   - Secret `GEMINI_API_KEY` = your Gemini API key
+   - Secret `JWT_SECRET` = a random 32+ character string
+4. Push this repository to your Space (using a Hugging Face **Write** access token as the password):
+   ```powershell
+   git remote add hf https://huggingface.co/spaces/<YOUR_HF_USERNAME>/<YOUR_SPACE_NAME>
+   git push hf main
+   ```
 
 ## Deploying to Google Cloud Run (Recommended)
 

@@ -25,4 +25,8 @@ class Settings(BaseSettings):
 
 settings = Settings()
 if not os.environ.get("VERCEL"):
-    Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
+    try:
+        Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
+    except OSError:
+        settings.upload_dir = "/tmp/uploads"
+        Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
