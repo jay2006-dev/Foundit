@@ -1,0 +1,23 @@
+# Environments & secrets
+.env
+backend/.env
+frontend/.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+*.sqlite3
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+frontend/dist/
+
+# Uploads
+uploads/
+backend/uploads/*
+!backend/uploads/.gitkeep

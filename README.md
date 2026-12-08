@@ -1,0 +1,44 @@
+# FoundIt AI — Agentic Multimodal Lost & Found Recovery Platform
+
+An autonomous Lost & Found platform combining the strongest technical architectures from **Zeteo**, **TRACE**, **iFoundit**, and **LostLink AI**:
+
+- **Multimodal Matching + Dynamic Weight Renormalization** (Zeteo + TRACE): Fuses visual descriptors, semantic text embeddings, location zone adjacency, time decay, and structured attributes—automatically re-normalizing weights when photos or fields are missing.
+- **Zero-Leakage Ownership Verification** (TRACE): Stores private identifying attributes in a non-public vault and generates zero-leakage challenge questions with semantic + key-term verification.
+- **LangGraph Multi-Agent Orchestration + Decision Logging** (LostLink AI): `ReportAnalysisAgent` → `MatchingAgent` → `VerificationAgent` → `NotificationAgent` orchestrated via LangGraph `StateGraph`, logging every decision and reasoning to `agent_decisions` (`GET /api/agents/activity`).
+- **End-to-End Recovery Workflow** (Zeteo + iFoundit): Direct claims, match-unlocked messaging, handover scheduling, **6-digit SHA-256 OTP pickup verification**, and **cryptographic audit receipts**.
+
+## Quick Start
+
+### 1. Backend
+```powershell
+cd c:\Foundit\backend
+.\.venv\Scripts\uvicorn main:app --reload --port 8000
+```
+
+### 2. Frontend
+```powershell
+cd c:\Foundit\frontend
+npm run dev
+```
+
+Or run both with `.\start.ps1`.
+
+Open `http://localhost:5173`, click **Seed Demo**, and switch between **Owner**, **Finder**, and **Admin** in the top bar.
+
+## Tests
+```powershell
+c:\Foundit\backend\.venv\Scripts\pytest c:\Foundit\backend\tests -v
+```
+
+## Deploying to Vercel (50–100+ Users)
+
+SQLite cannot persist across stateless Vercel serverless functions, so production uses **PostgreSQL** (e.g., free [Neon](https://neon.tech) or [Supabase](https://supabase.com) Postgres) while keeping uploaded photos in PostgreSQL (`StoredMedia` served via `/api/media/{id}`).
+
+1. Push this repo to `https://github.com/jay2006-dev/Foundit` (verify `.gitignore` keeps `backend/.env` and `*.db` untracked).
+2. Import the repository in **Vercel** (`vercel.json` + `api/index.py` are already configured).
+3. Add these **Environment Variables** in Vercel Project Settings:
+   - `DATABASE_URL` = your Neon/Supabase `postgresql://...` connection string
+   - `GEMINI_API_KEY` = your Gemini API key
+   - `JWT_SECRET` = a random 32+ character secret string
+4. Deploy — Vercel builds `frontend/dist` and serves FastAPI under `/api/*`.
+
